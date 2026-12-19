@@ -34,7 +34,7 @@ Writes go through `useMutate(reload)`:
 2. Call `onDone`, usually the screen's `reload`.
 3. If the write throws, log it, show an "Couldn't save that" alert, and resolve to `false`. Failed writes are never dropped silently.
 
-Writes that touch several rows (applying a template, moving an Inbox item into an activity, reordering, running a migration) go through `db.transaction`. In the app, that maps to expo-sqlite's `withExclusiveTransactionAsync`. It's exclusive so that an unrelated write, such as a checkbox tap, can't slip into the transaction and get rolled back along with it.
+Writes that touch several rows (applying a template, moving an Inbox item into an activity, reordering, running a migration) go through `db.transaction`. In the app (`src/db/expoDb.ts`), a transaction is `BEGIN`/`COMMIT` on the one shared connection, and every database call is queued to run one at a time. The queue means an unrelated write, such as a checkbox tap, can't slip into an open transaction and get rolled back along with it. It doesn't use expo-sqlite's `withExclusiveTransactionAsync`, because that opens a second connection where `PRAGMA foreign_keys` is off.
 
 ## Database lifecycle
 
