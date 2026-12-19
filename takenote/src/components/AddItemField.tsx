@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { spacing } from '@/theme/tokens';
@@ -10,10 +10,17 @@ type Props = { placeholder?: string; onAdd: (title: string) => Promise<boolean> 
 /** Stays focused after each submit so several items can be typed in a row. */
 export function AddItemField({ placeholder = '＋ Add an item', onAdd }: Props) {
   const [value, setValue] = useState('');
+  // A ref, not state: a second Enter can arrive before a state update re-renders.
+  const saving = useRef(false);
 
   const submit = async () => {
-    if (!value.trim()) return;
-    if (await onAdd(value)) setValue('');
+    if (!value.trim() || saving.current) return;
+    saving.current = true;
+    try {
+      if (await onAdd(value)) setValue('');
+    } finally {
+      saving.current = false;
+    }
   };
 
   return (

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -19,14 +19,21 @@ export default function QuickCapture() {
   const [title, setTitle] = useState('');
   const { data: activities } = useQuery(useCallback((db: Db) => listActivities(db), []));
   const mutate = useMutate();
+  // A ref, not state: a second tap can arrive before a state update re-renders.
+  const saving = useRef(false);
   const canSave = title.trim().length > 0;
 
   const save = async (activityId: string | null) => {
-    if (!canSave) return;
-    const ok = await mutate((db) =>
-      activityId ? insertItem(db, { activityId, title }) : insertInboxItem(db, title),
-    );
-    if (ok) router.back();
+    if (!canSave || saving.current) return;
+    saving.current = true;
+    try {
+      const ok = await mutate((db) =>
+        activityId ? insertItem(db, { activityId, title }) : insertInboxItem(db, title),
+      );
+      if (ok) router.back();
+    } finally {
+      saving.current = false;
+    }
   };
 
   return (
