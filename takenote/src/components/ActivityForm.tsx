@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ACTIVITY_TYPE_LABELS, ACTIVITY_TYPES, type ActivityType } from '@/domain/types';
@@ -26,16 +26,21 @@ export function ActivityForm({ initial, submitLabel, onSubmit, renderExtra }: Pr
   const [activityType, setActivityType] = useState<ActivityType>(initial?.type ?? 'custom');
   const [date, setDate] = useState<string | null>(initial?.date ?? null);
   const [submitting, setSubmitting] = useState(false);
+  // The ref blocks a second tap that arrives before `submitting` re-renders; the state greys
+  // out the button.
+  const inFlight = useRef(false);
 
   const values = { title, type: activityType, date };
   const canSubmit = title.trim().length > 0 && !submitting;
 
   const submit = async () => {
-    if (!canSubmit) return;
+    if (!canSubmit || inFlight.current) return;
+    inFlight.current = true;
     setSubmitting(true);
     try {
       await onSubmit(values);
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   };
