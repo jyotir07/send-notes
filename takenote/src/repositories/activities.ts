@@ -34,6 +34,8 @@ export async function listActivities(
   db: Db,
   status: ActivityStatus = 'upcoming',
 ): Promise<ActivitySummary[]> {
+  // Upcoming: soonest first. Done: most recent first. Undated go last, newest created first.
+  const dateOrder = status === 'upcoming' ? 'ASC' : 'DESC';
   const rows = await db.all<ActivityRow & { done: number; total: number }>(
     `SELECT a.*,
             COUNT(i.id) AS total,
@@ -42,7 +44,7 @@ export async function listActivities(
        LEFT JOIN checklist_items i ON i.activity_id = a.id
       WHERE a.status = ?
       GROUP BY a.id
-      ORDER BY a.date IS NULL, a.date ASC, a.created_at DESC`,
+      ORDER BY a.date IS NULL, a.date ${dateOrder}, a.created_at DESC`,
     [status],
   );
   return rows.map((r) => ({ ...toActivity(r), done: r.done, total: r.total }));
