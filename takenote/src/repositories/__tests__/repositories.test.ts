@@ -144,6 +144,27 @@ describe('items', () => {
     expect(after).toMatchObject({ title: 'Collect shoes before Friday', kind: 'collect', sectionId: s.id });
   });
 
+  it('puts an item moved to another section at the end of that section', async () => {
+    const a = await insertActivity(db, { title: 'Goa' });
+    const s = await insertSection(db, a.id, 'Clothes');
+    const moved = await insertItem(db, { activityId: a.id, title: 'Belt' });
+    await insertItem(db, { activityId: a.id, sectionId: s.id, title: 'Shirt' });
+    await insertItem(db, { activityId: a.id, sectionId: s.id, title: 'Shoes' });
+
+    await updateItem(db, moved.id, { sectionId: s.id });
+    const inSection = (await listItems(db, a.id)).filter((i) => i.sectionId === s.id);
+    expect(inSection.map((i) => i.title)).toEqual(['Shirt', 'Shoes', 'Belt']);
+  });
+
+  it('keeps its position when edited without changing section', async () => {
+    const a = await insertActivity(db, { title: 'Goa' });
+    const first = await insertItem(db, { activityId: a.id, title: 'Belt' });
+    await insertItem(db, { activityId: a.id, title: 'Shoes' });
+
+    await updateItem(db, first.id, { title: 'Black belt', sectionId: null });
+    expect((await listItems(db, a.id)).map((i) => i.title)).toEqual(['Black belt', 'Shoes']);
+  });
+
   it('deletes', async () => {
     const a = await insertActivity(db, { title: 'Goa' });
     const i = await insertItem(db, { activityId: a.id, title: 'Belt' });

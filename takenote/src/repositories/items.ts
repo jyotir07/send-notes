@@ -89,19 +89,36 @@ export async function insertItem(db: Db, input: NewItem): Promise<ChecklistItem>
 
 export type ItemPatch = { title?: string; kind?: ItemKind; sectionId?: string | null };
 
+/** An item moved to another section goes to the end of it. */
 export async function updateItem(db: Db, id: string, patch: ItemPatch): Promise<void> {
-  const row = await db.first<ItemRow>('SELECT * FROM checklist_items WHERE id = ?', [id]);
-  if (!row) throw new Error('Item not found.');
-  await db.run(
-    'UPDATE checklist_items SET title = ?, kind = ?, section_id = ?, updated_at = ? WHERE id = ?',
-    [
-      patch.title === undefined ? row.title : requireTitle(patch.title),
-      patch.kind ?? row.kind,
-      patch.sectionId === undefined ? row.section_id : patch.sectionId,
-      nowIso(),
-      id,
-    ],
-  );
+  await db.transaction(async (tx) => {
+    const row = await tx.first<ItemRow>('SELECT * FROM checklist_items WHERE id = ?', [id]);
+    if (!row) throw new Error('Item not found.');
+    const sectionId = patch.sectionId === undefined ? row.section_id : patch.sectionId;
+
+    let sortOrder = row.sort_order;
+    if (sectionId !== row.section_id) {
+      const next = await tx.first<{ n: number }>(
+        'SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM checklist_items WHERE activity_id = ?',
+        [row.activity_id],
+      );
+      sortOrder = next?.n ?? 0;
+    }
+
+    await tx.run(
+      `UPDATE checklist_items
+          SET title = ?, kind = ?, section_id = ?, sort_order = ?, updated_at = ?
+        WHERE id = ?`,
+      [
+        patch.title === undefined ? row.title : requireTitle(patch.title),
+        patch.kind ?? row.kind,
+        sectionId,
+        sortOrder,
+        nowIso(),
+        id,
+      ],
+    );
+  });
 }
 
 export async function setItemCompleted(db: Db, id: string, completed: boolean): Promise<void> {
