@@ -53,6 +53,8 @@ export default function ActivityDetail() {
     ),
   );
   const mutate = useMutate(reload);
+  // For writes that leave the screen: reloading first would flash "no longer exists".
+  const mutateAndLeave = useMutate();
   const { overlay, close, showActions, showPrompt, showConfirm } = useOverlay();
 
   if (error) {
@@ -93,7 +95,7 @@ export default function ActivityDetail() {
             message: `"${activity.title}" and its checklist will be removed.`,
             confirmLabel: 'Delete',
             onConfirm: async () => {
-              if (await mutate((db) => deleteActivity(db, id))) router.back();
+              if (await mutateAndLeave((db) => deleteActivity(db, id))) router.back();
             },
           }),
       },
