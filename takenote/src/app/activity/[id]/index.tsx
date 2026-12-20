@@ -169,7 +169,13 @@ export default function ActivityDetail() {
     actions.push({
       label: 'Delete item',
       destructive: true,
-      onPress: () => mutate((db) => deleteItem(db, item.id)),
+      onPress: () =>
+        showConfirm({
+          title: 'Delete this item?',
+          message: `"${item.title}" will be removed from the checklist.`,
+          confirmLabel: 'Delete',
+          onConfirm: () => mutate((db) => deleteItem(db, item.id)),
+        }),
     });
     showActions(actions, item.title);
   };

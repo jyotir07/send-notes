@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -18,12 +18,18 @@ export default function Home() {
   const t = useTheme();
   const { data, error } = useQuery(
     useCallback(async (db: Db) => {
-      const [activities, inboxCount] = await Promise.all([listActivities(db), countInbox(db)]);
-      return { activities, inboxCount };
+      const [activities, done, inboxCount] = await Promise.all([
+        listActivities(db),
+        listActivities(db, 'completed'),
+        countInbox(db),
+      ]);
+      return { activities, done, inboxCount };
     }, []),
   );
   const activities = data?.activities;
+  const done = data?.done ?? [];
   const inboxCount = data?.inboxCount ?? 0;
+  const [showDone, setShowDone] = useState(false);
 
   const newActivity = () => router.push('/activity/new');
 
@@ -72,6 +78,22 @@ export default function Home() {
           {activities.map((a) => (
             <ActivityCard key={a.id} activity={a} />
           ))}
+        </View>
+      )}
+
+      {done.length > 0 && (
+        <View style={styles.list}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showDone }}
+            accessibilityLabel={`Done, ${done.length} activities`}
+            onPress={() => setShowDone((v) => !v)}
+            style={({ pressed }) => [styles.inboxRow, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={[type.caption, { color: t.textMuted }]}>DONE ({done.length})</Text>
+            <Text style={[type.body, { color: t.accent }]}>{showDone ? 'Hide' : 'Show'}</Text>
+          </Pressable>
+          {showDone && done.map((a) => <ActivityCard key={a.id} activity={a} />)}
         </View>
       )}
     </ScrollView>

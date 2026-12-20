@@ -29,7 +29,7 @@ export default function Inbox() {
     }, []),
   );
   const mutate = useMutate(reload);
-  const { overlay, close, showActions, showPrompt } = useOverlay();
+  const { overlay, close, showActions, showPrompt, showConfirm } = useOverlay();
 
   if (error) return <EmptyState title="Couldn't load your inbox" message={error.message} />;
   if (!data) return null;
@@ -67,7 +67,13 @@ export default function Inbox() {
         {
           label: 'Delete',
           destructive: true,
-          onPress: () => mutate((db) => deleteInboxItem(db, item.id)),
+          onPress: () =>
+            showConfirm({
+              title: 'Delete this note?',
+              message: `"${item.title}" will be removed from your Inbox.`,
+              confirmLabel: 'Delete',
+              onConfirm: () => mutate((db) => deleteInboxItem(db, item.id)),
+            }),
         },
       ],
       item.title,
