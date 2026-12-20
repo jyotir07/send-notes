@@ -65,6 +65,20 @@ describe('activities', () => {
     await expect(insertActivity(db, { title: '   ' })).rejects.toThrow('Title is required.');
   });
 
+  it('lists completed activities latest date first, then undated newest first', async () => {
+    const titles = ['Gym', 'Goa', 'Concert'];
+    const dates = [null, '2026-10-10', '2026-12-01'];
+    for (let i = 0; i < titles.length; i++) {
+      const a = await insertActivity(db, { title: titles[i], date: dates[i] });
+      await setActivityStatus(db, a.id, 'completed');
+    }
+    expect((await listActivities(db, 'completed')).map((a) => a.title)).toEqual([
+      'Concert',
+      'Goa',
+      'Gym',
+    ]);
+  });
+
   it('lists dated activities first by date, then undated newest first, with progress', async () => {
     const undated = await insertActivity(db, { title: 'Gym' });
     const later = await insertActivity(db, { title: 'Concert', date: '2026-12-01' });
