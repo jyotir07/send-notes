@@ -12,6 +12,7 @@ The MVP as of Phase 5 in [`plan.md`](plan.md). Not yet released as an installabl
 - Theme tokens with light and dark palettes that follow the system theme, plus base UI components.
 - On-device SQLite storage (schema v1) with versioned migrations based on `PRAGMA user_version`, behind a `Db` interface and repositories.
 - Activities: create, edit, mark as done, and delete, each with a name, an optional type, and an optional date.
+- A collapsed "Done" section on Home lists completed activities so they can be reopened or moved back to upcoming.
 - Checklists: sections, items, completion, item kinds (pack / buy / collect / do / remember), move up/down reordering, and progress on Home.
 - Quick capture from Home: Enter saves to the Inbox, or one tap files the item into an upcoming activity.
 - Inbox: edit, delete, and move an item into an activity, which converts it to a checklist item in a single transaction.
